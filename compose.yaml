@@ -1,0 +1,52 @@
+services:
+  init:
+    image: node:22-bookworm-slim
+    command:
+      - node
+      - -e
+      - "const fs=require('node:fs');try{fs.writeFileSync('/secrets/db-password',require('node:crypto').randomBytes(32).toString('hex'),{flag:'wx',mode:0o444});}catch(e){if(e.code!=='EEXIST')throw e;}"
+    volumes:
+      - credentials:/secrets
+    restart: "no"
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: library
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD_FILE: /run/library-secrets/db-password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - credentials:/run/library-secrets:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library -d library"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      DB_HOST: db
+      DB_NAME: library
+      DB_USER: library
+      DB_PASSWORD_FILE: /run/library-secrets/db-password
+      UPLOAD_DIR: /app/data/uploads
+      BACKUP_DIR: /app/data/backups
+    ports:
+      - "${LIBRARY_BIND_ADDRESS:-0.0.0.0}:${LIBRARY_PORT:-3000}:3000"
+    volumes:
+      - uploads:/app/data/uploads
+      - backups:/app/data/backups
+      - credentials:/run/library-secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  postgres_data:
+  uploads:
+  credentials:
+  backups:

@@ -1,0 +1,27 @@
+# Dependencies and generated output
+node_modules/
+.next/
+.pnpm-store/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+credentials/
+secrets/
+*.pem
+*.key
+
+# Personal library data and backups
+data/
+backups/
+*.dump
+*.sql.gz
+*.xlsx
+*.xls
+
+# Local runtime logs
+*.log

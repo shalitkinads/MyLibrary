@@ -1,9 +1,10 @@
 'use client';
 import {useDirtyForm} from './useDirtyForm';
 import AuthorAutocomplete from './AuthorAutocomplete';
+import EditionAvailability from './EditionAvailability';
 import { useRef, useState } from 'react';
 import type { Author, Book, Edition, Reading } from '@/lib/types';
-import { readingLabels, statusLabels } from '@/lib/types';
+import { readingLabels } from '@/lib/types';
 import { normalizeIsbn } from '@/lib/isbn';
 import { api, send, Cover, Field, Upload, Modal } from './shared';
 const newEdition=():Edition=>({id:crypto.randomUUID(),publisher:'',year:'',translator:'',isbn:'',cover:'',link:'',status:'wanted',external_key:''});
@@ -49,7 +50,7 @@ export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload
    <fieldset className="form-fields" disabled={busy}><div className="form-grid"><Field label="Название *"><input required value={draft.title} onChange={e=>set('title',e.target.value)}/></Field><AuthorAutocomplete value={authors} onChange={setAuthors} authors={knownAuthors}/>
    <Field label="Год оригинальной публикации"><input value={draft.original_year} onChange={e=>set('original_year',e.target.value)}/></Field><Field label="Страна"><input value={draft.country} onChange={e=>set('country',e.target.value)}/></Field>
    <Field label="Жанры — через точку с запятой"><input value={genres} onChange={e=>setGenres(e.target.value)} list="known-genres"/></Field><Field label="Темы — через точку с запятой"><input value={themes} onChange={e=>setThemes(e.target.value)} list="known-themes"/></Field>
-   <Field label="Чтение"><select value={draft.reading} onChange={e=>set('reading',e.target.value)}>{Object.entries(readingLabels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></Field><Field label="Серия"><input value={draft.series} onChange={e=>set('series',e.target.value)}/></Field><Field label="Номер в серии"><input value={draft.series_number} onChange={e=>set('series_number',e.target.value)}/></Field>
+   <div className="book-status-row"><Field label="Чтение"><select value={draft.reading} onChange={e=>set('reading',e.target.value)}>{Object.entries(readingLabels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></Field><EditionAvailability editions={draft.editions} disabled={busy} onChange={(id,status)=>setDraft(current=>({...current,editions:current.editions.map(ed=>ed.id===id?{...ed,status}:ed)}))}/></div><Field label="Серия"><input value={draft.series} onChange={e=>set('series',e.target.value)}/></Field><Field label="Номер в серии"><input value={draft.series_number} onChange={e=>set('series_number',e.target.value)}/></Field>
    <label className="check"><input type="checkbox" checked={draft.is_collection} onChange={e=>set('is_collection',e.target.checked)}/> Сборник / комплект</label></div>
    <Field label="Синопсис"><textarea rows={5} value={draft.synopsis} onChange={e=>set('synopsis',e.target.value)}/></Field>
    <div className="inline cover-picker"><Cover src={draft.cover} title={draft.title} small/><Upload label="Основная обложка" onUploaded={url=>set('cover',url)}/>{draft.cover&&<button type="button" className="text-button" onClick={()=>set('cover','')}>Убрать</button>}</div>
@@ -57,7 +58,7 @@ export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload
    <p className="muted small">Пустые сведения означают «Издание не уточнено». Наличие и покупка относятся к каждому изданию отдельно.</p>
    {draft.editions.map((ed,i)=><fieldset className="edition-editor" key={ed.id}><legend>Издание {i+1}</legend><div className="edition-editor-layout"><div><Cover src={ed.cover} title={draft.title} small/><Upload label="Загрузить обложку" onUploaded={url=>edition(i,'cover',url)}/>{ed.cover&&<><button type="button" className="text-button" onClick={()=>set('cover',ed.cover)}>Сделать основной</button><button type="button" className="text-button" onClick={()=>edition(i,'cover','')}>Убрать обложку</button></>}</div><div className="form-grid">
     {([['publisher','Издательство'],['year','Год издания'],['translator','Переводчик'],['isbn','ISBN'],['link','Ссылка на издание']] as const).map(([key,label])=><Field label={label} key={key}><input value={ed[key]} onChange={e=>edition(i,key,e.target.value)}/></Field>)}
-    <Field label="Наличие / покупка"><select value={ed.status} onChange={e=>edition(i,'status',e.target.value)}>{Object.entries(statusLabels).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></Field></div></div><button type="button" className="text-button danger" onClick={()=>set('editions',draft.editions.filter((_,j)=>j!==i))}>Удалить издание из формы</button></fieldset>)}
+    </div></div><button type="button" className="text-button danger" onClick={()=>set('editions',draft.editions.filter((_,j)=>j!==i))}>Удалить издание из формы</button></fieldset>)}
    <Field label="Личные заметки и сведения из списка"><textarea rows={3} value={draft.notes} onChange={e=>set('notes',e.target.value)}/></Field>
    </fieldset>{error&&<p className="error" role="alert">{error}</p>}{conflict&&book&&onReload&&<button type="button" className="button secondary" disabled={busy} onClick={async()=>{if(!await canDiscard())return;setBusy(true);try{await onReload(book.id);}catch(err){setError((err as Error).message);}finally{setBusy(false);}}}>Открыть свежую версию</button>}{duplicateId&&onOpenExisting&&<button type="button" className="button secondary" onClick={async()=>{if(await canDiscard())onOpenExisting(duplicateId);}}>Открыть существующую книгу</button>}<footer className="form-footer"><button type="button" className="button secondary" onClick={close}>Отмена</button><button className="button primary" disabled={busy||searchBusy}>{busy?'Сохранение…':'Сохранить книгу'}</button></footer>
   </form>

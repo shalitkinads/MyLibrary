@@ -2,10 +2,12 @@
 import {useDirtyForm} from './useDirtyForm';
 import AuthorAutocomplete from './AuthorAutocomplete';
 import EditionAvailability from './EditionAvailability';
+import IsbnCheck from './IsbnCheck';
 import { useRef, useState } from 'react';
 import type { Author, Book, Edition, Reading } from '@/lib/types';
 import { readingLabels } from '@/lib/types';
 import { normalizeIsbn } from '@/lib/isbn';
+import type { IsbnEditionMatch } from '@/lib/isbn-sources';
 import { api, send, Cover, Field, Upload, Modal } from './shared';
 const newEdition=():Edition=>({id:crypto.randomUUID(),publisher:'',year:'',translator:'',isbn:'',cover:'',link:'',status:'wanted',external_key:''});
 const blank=()=>({title:'',authors:[] as string[],synopsis:'',original_year:'',country:'',genres:[] as string[],themes:[] as string[],reading:'unknown' as Reading,series:'',series_number:'',notes:'',cover:'',is_collection:false,editions:[newEdition()]});
@@ -21,6 +23,12 @@ export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload
  const set=(key:string,value:unknown)=>setDraft(d=>({...d,[key]:value}));
  const edition=(index:number,key:string,value:string)=>setDraft(d=>({...d,editions:d.editions.map((e,i)=>i===index?{...e,[key]:value}:e)}));
  const split=(s:string)=>s.split(';').map(s=>s.trim()).filter(Boolean);
+ function applyIsbnMatch(id:string,match:IsbnEditionMatch){
+  setDraft(current=>({...current,title:current.title.trim()?current.title:match.title||current.title,editions:current.editions.map(ed=>ed.id===id?{...ed,publisher:ed.publisher.trim()?ed.publisher:match.publisher||ed.publisher,year:ed.year.trim()?ed.year:match.year||ed.year,link:ed.link.trim()?ed.link:match.link||ed.link}:ed)}));
+  if(!initialAuthor&&!split(authors).length&&match.authors.length)setAuthors(match.authors.join('; '));
+  setNotice('Сведения из Фантлаба применены только к пустым полям. Проверьте их перед сохранением.');
+ }
+
  async function selectMatch(match:any){
   setSearchBusy(true);setSearchError('');setNotice('');
   try{
@@ -45,6 +53,7 @@ export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload
  }
  return <Modal title={book?'Редактировать книгу':'Добавить книгу'} onClose={close} wide>
   <div className="lookup-box"><p className="eyebrow">НАЙТИ СВЕДЕНИЯ</p><div className="inline"><input aria-label="Название или ISBN" placeholder="Название, автор или ISBN" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('lookup-button')?.click();}}}/><button id="lookup-button" className="button secondary" disabled={searchBusy||query.trim().length<2} onClick={findBook}>{searchBusy?'Поиск…':'Найти'}</button></div><p className="muted small">Open Library · ISBN заполняет доступные сведения об издании. Не все русскоязычные книги есть в этом каталоге.</p>
+  {normalizeIsbn(query)&&<IsbnCheck value={query}/>}
   {matches.length>0&&<div className="search-results">{matches.map((m,i)=><button key={i} className="result" onClick={()=>selectMatch(m)} disabled={searchBusy}><Cover src={m.cover} title={m.title} small/><span><strong>{m.title}</strong><small>{m.authors?.join(', ')} {m.original_year}</small></span><span>Выбрать</span></button>)}</div>}{searchError&&<p className="error" role="alert">{searchError}</p>}{notice&&<p className="muted small" role="status">{notice}</p>}</div>
   <form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');setDuplicateId('');setConflict(false);try{await api(book?`books/${book.id}`:'books',send(book?'PUT':'POST',{...draft,authors:split(authors),genres:split(genres),themes:split(themes),expected_updated_at:book?.updated_at}));baseline.current=snapshot;markSaved();await onSaved();onClose();}catch(err){setError((err as Error).message);setConflict((err as {status?:number;data?:{duplicate_book_id?:string}}).status===409&&!(err as {data?:{duplicate_book_id?:string}}).data?.duplicate_book_id);setDuplicateId((err as {data?:{duplicate_book_id?:string}}).data?.duplicate_book_id||'');}finally{setBusy(false);}}}>
    <fieldset className="form-fields" disabled={busy}><div className="form-grid"><Field label="Название *"><input required value={draft.title} onChange={e=>set('title',e.target.value)}/></Field><AuthorAutocomplete value={authors} onChange={setAuthors} authors={knownAuthors}/>
@@ -57,7 +66,7 @@ export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload
    <div className="section-heading"><h3>Издания <span className="muted">{draft.editions.length}</span></h3><button type="button" className="button secondary" onClick={()=>set('editions',[...draft.editions,newEdition()])}>＋ Издание</button></div>
    <p className="muted small">Пустые сведения означают «Издание не уточнено». Наличие и покупка относятся к каждому изданию отдельно.</p>
    {draft.editions.map((ed,i)=><fieldset className="edition-editor" key={ed.id}><legend>Издание {i+1}</legend><div className="edition-editor-layout"><div><Cover src={ed.cover} title={draft.title} small/><Upload label="Загрузить обложку" onUploaded={url=>edition(i,'cover',url)}/>{ed.cover&&<><button type="button" className="text-button" onClick={()=>set('cover',ed.cover)}>Сделать основной</button><button type="button" className="text-button" onClick={()=>edition(i,'cover','')}>Убрать обложку</button></>}</div><div className="form-grid">
-    {([['publisher','Издательство'],['year','Год издания'],['translator','Переводчик'],['isbn','ISBN'],['link','Ссылка на издание']] as const).map(([key,label])=><Field label={label} key={key}><input value={ed[key]} onChange={e=>edition(i,key,e.target.value)}/></Field>)}
+    {([['publisher','Издательство'],['year','Год издания'],['translator','Переводчик'],['isbn','ISBN'],['link','Ссылка на издание']] as const).map(([key,label])=><div key={key}><Field label={label}><input value={ed[key]} onChange={e=>edition(i,key,e.target.value)}/></Field>{key==='isbn'&&<IsbnCheck value={ed.isbn} onApply={match=>applyIsbnMatch(ed.id,match)}/>}</div>)}
     </div></div><button type="button" className="text-button danger" onClick={()=>set('editions',draft.editions.filter((_,j)=>j!==i))}>Удалить издание из формы</button></fieldset>)}
    <Field label="Личные заметки и сведения из списка"><textarea rows={3} value={draft.notes} onChange={e=>set('notes',e.target.value)}/></Field>
    </fieldset>{error&&<p className="error" role="alert">{error}</p>}{conflict&&book&&onReload&&<button type="button" className="button secondary" disabled={busy} onClick={async()=>{if(!await canDiscard())return;setBusy(true);try{await onReload(book.id);}catch(err){setError((err as Error).message);}finally{setBusy(false);}}}>Открыть свежую версию</button>}{duplicateId&&onOpenExisting&&<button type="button" className="button secondary" onClick={async()=>{if(await canDiscard())onOpenExisting(duplicateId);}}>Открыть существующую книгу</button>}<footer className="form-footer"><button type="button" className="button secondary" onClick={close}>Отмена</button><button className="button primary" disabled={busy||searchBusy}>{busy?'Сохранение…':'Сохранить книгу'}</button></footer>

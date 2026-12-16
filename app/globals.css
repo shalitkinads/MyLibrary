@@ -353,3 +353,22 @@ h1,h2,h3,h4{font-family:var(--font-heading);font-optical-sizing:auto}h1,h2,.book
 .edition-availability-list .field>span{font-size:.8rem;color:var(--muted);font-weight:400}
 .edition-availability>p{margin:0}
 @media(max-width:400px){.book-status-row{gap:10px}.book-status-row select{padding-left:9px;padding-right:25px;font-size:.8rem}}
+
+/* ISBN checks are local; catalogue searches open only on request. */
+.isbn-check{min-width:0;margin:6px 0 16px;font-size:.8rem;overflow-wrap:anywhere}
+.isbn-check p{margin:6px 0;line-height:1.55}
+.isbn-check-warning{color:#886025}
+.isbn-check summary{cursor:pointer;color:var(--accent-text);font-weight:550;padding:4px 0}
+.isbn-check summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.isbn-check-copy{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.isbn-check-copy code{font-size:.875rem;user-select:all;overflow-wrap:anywhere}
+.isbn-check-copy .button{font-size:.75rem;min-height:36px;padding:6px 10px;margin:0}
+.isbn-source-links{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0;margin:8px 0}
+.isbn-source-links a{display:inline-block;padding:6px 0}
+.edition-card>div:not(.cover){min-width:0}
+@media(forced-colors:active){.isbn-check-warning{color:CanvasText}}
+
+.isbn-fantlab-results{margin-top:8px;min-width:0}
+.isbn-fantlab-edition{border:1px solid var(--line);border-radius:7px;padding:10px;margin:8px 0;background:var(--white)}
+.isbn-fantlab-edition>strong{display:block;overflow-wrap:anywhere}
+.isbn-fantlab-edition>.button{display:flex;width:100%;margin-top:8px}

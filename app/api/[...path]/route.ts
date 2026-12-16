@@ -11,6 +11,7 @@ import { ApiError, authorKey, authorSchema, bibliographySchema, bookSchema, dupl
 import { parseWorkbook } from '@/lib/import';
 import { localImage, saveImage, uploadDir } from '@/lib/media';
 import { external, lookup, metadata, textValue } from '@/lib/metadata';
+import { checkFantlabIsbn } from '@/lib/fantlab-isbn';
 import type { ImportRow } from '@/lib/types';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     return NextResponse.json(result);
   }
   await requireAuth();
+  if(resource==='isbn-check' && method==='GET' && !id) return NextResponse.json(await checkFantlabIsbn(request.nextUrl.searchParams.get('isbn') || ''));
   if(resource==='backups')return await backupRoutes(request,id,action);
   if(resource==='trash' && method==='GET' && !id)result=await trashItems();
   else if(resource==='trash' && method==='POST' && action==='restore'){uuid.parse(id);const body=z.object({kind:z.enum(['book','author'])}).parse(await request.json());result=await restoreTrash(id,body.kind);}

@@ -27,9 +27,11 @@ test('HTTP: вход, защита, CRUD, издания, изображения
  }
  try{
   await start();assert.equal((await(await request('session')).json()).configured,false,'Only run tests against a fresh disposable library');assert.equal((await request('catalog')).status,401);assert.equal((await request('files/test.png')).status,401);
+  assert.equal((await request('isbn-check?isbn=9780306406157')).status,401);
   assert.equal((await request('session','POST',{setup:true,password:'Temporary-test-12345'},'http://evil.test')).status,403);
   let response=await request('session','POST',{setup:true,password:'Temporary-test-12345'});assert.equal(response.status,200,await response.clone().text());cookie=response.headers.get('set-cookie')!.split(';')[0];
   assert.match(response.headers.get('set-cookie')!,/HttpOnly/i);assert.match(response.headers.get('set-cookie')!,/SameSite=strict/i);
+  assert.equal((await request('isbn-check?isbn=9780306406158')).status,400);
   assert.equal((await request('session','POST',{setup:true,password:'Second-password-123'})).status,409);
   const draft={title:'Тестовая книга',authors:['Автор Т.'],genres:['Роман'],themes:['Проза'],reading:'read',editions:[{status:'owned',publisher:'Первое'},{status:'wanted',publisher:'Второе'}]};
   response=await request('books','POST',draft);assert.equal(response.status,200,await response.clone().text());const {id}=await response.json();

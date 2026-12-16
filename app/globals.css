@@ -330,3 +330,45 @@ h1,h2,h3,h4{font-family:var(--font-heading);font-optical-sizing:auto}h1,h2,.book
 .save-toast.is-error{background:#fff2f2;border-color:#e5b8b8;color:#9a3737}
 
 .form-fields{border:0;padding:0;margin:0;min-width:0}
+
+/* Existing authors are suggested inside the semicolon-delimited author field. */
+.author-autocomplete>label{font-weight:550}
+.author-autocomplete-control{position:relative;min-width:0}
+.author-autocomplete-list{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:5;max-height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--white);border:1px solid #b9cddd;border-radius:9px;box-shadow:0 8px 24px #22384b26;padding:4px}
+.author-autocomplete-option{display:block;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:5px;text-align:left;background:transparent;color:var(--ink);white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.author-autocomplete-option[aria-selected="true"],.author-autocomplete-option:focus-visible{background:var(--light);color:var(--accent-text);outline:2px solid var(--accent);outline-offset:-2px}
+.author-autocomplete-help{margin:0;line-height:1.55}
+@media(forced-colors:active){.author-autocomplete-list{border-color:CanvasText}.author-autocomplete-option[aria-selected="true"]{background:Highlight;color:HighlightText;outline-color:HighlightText}}
+
+/* Reading belongs to the work; availability remains separate for every edition. */
+.book-status-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;min-width:0;margin-bottom:16px}
+.form-grid>.book-status-row{grid-column:1/-1}
+.book-status-row .field{min-width:0;margin:0}
+.book-status-row select{width:100%;min-width:0;max-width:100%}
+.book-status-row .field>span{overflow-wrap:anywhere}
+.book-detail-status{margin:24px 0 0}
+.edition-availability{min-width:0;border:0;padding:0;margin:0;font-size:.875rem}
+.edition-availability>legend{font-weight:550;padding:0;margin-bottom:6px}
+.edition-availability-list{display:grid;gap:12px;min-width:0}
+.edition-availability-list .field>span{font-size:.8rem;color:var(--muted);font-weight:400}
+.edition-availability>p{margin:0}
+@media(max-width:400px){.book-status-row{gap:10px}.book-status-row select{padding-left:9px;padding-right:25px;font-size:.8rem}}
+
+/* ISBN checks are local; catalogue searches open only on request. */
+.isbn-check{min-width:0;margin:6px 0 16px;font-size:.8rem;overflow-wrap:anywhere}
+.isbn-check p{margin:6px 0;line-height:1.55}
+.isbn-check-warning{color:#886025}
+.isbn-check summary{cursor:pointer;color:var(--accent-text);font-weight:550;padding:4px 0}
+.isbn-check summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.isbn-check-copy{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.isbn-check-copy code{font-size:.875rem;user-select:all;overflow-wrap:anywhere}
+.isbn-check-copy .button{font-size:.75rem;min-height:36px;padding:6px 10px;margin:0}
+.isbn-source-links{display:flex;flex-wrap:wrap;gap:6px 14px;list-style:none;padding:0;margin:8px 0}
+.isbn-source-links a{display:inline-block;padding:6px 0}
+.edition-card>div:not(.cover){min-width:0}
+@media(forced-colors:active){.isbn-check-warning{color:CanvasText}}
+
+.isbn-fantlab-results{margin-top:8px;min-width:0}
+.isbn-fantlab-edition{border:1px solid var(--line);border-radius:7px;padding:10px;margin:8px 0;background:var(--white)}
+.isbn-fantlab-edition>strong{display:block;overflow-wrap:anywhere}
+.isbn-fantlab-edition>.button{display:flex;width:100%;margin-top:8px}

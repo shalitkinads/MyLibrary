@@ -1,14 +1,15 @@
 'use client';
 import {useDirtyForm} from './useDirtyForm';
+import AuthorAutocomplete from './AuthorAutocomplete';
 import { useRef, useState } from 'react';
-import type { Book, Edition, Reading } from '@/lib/types';
+import type { Author, Book, Edition, Reading } from '@/lib/types';
 import { readingLabels, statusLabels } from '@/lib/types';
 import { normalizeIsbn } from '@/lib/isbn';
 import { api, send, Cover, Field, Upload, Modal } from './shared';
 const newEdition=():Edition=>({id:crypto.randomUUID(),publisher:'',year:'',translator:'',isbn:'',cover:'',link:'',status:'wanted',external_key:''});
 const blank=()=>({title:'',authors:[] as string[],synopsis:'',original_year:'',country:'',genres:[] as string[],themes:[] as string[],reading:'unknown' as Reading,series:'',series_number:'',notes:'',cover:'',is_collection:false,editions:[newEdition()]});
-export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload}:{book?:Book;onReload?:(id:string)=>Promise<void>;onClose:()=>void;onSaved:()=>Promise<void>;onOpenExisting?:(id:string)=>void}) {
- const [draft,setDraft]=useState(()=>book?{...book,authors:book.authors.map(a=>a.name)}:blank());
+export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload,knownAuthors=[],initialAuthor=''}:{knownAuthors?:Author[];initialAuthor?:string;book?:Book;onReload?:(id:string)=>Promise<void>;onClose:()=>void;onSaved:()=>Promise<void>;onOpenExisting?:(id:string)=>void}) {
+ const [draft,setDraft]=useState(()=>book?{...book,authors:book.authors.map(a=>a.name)}:{...blank(),authors:initialAuthor?[initialAuthor]:[]});
  const [authors,setAuthors]=useState(draft.authors.join('; '));const [genres,setGenres]=useState(draft.genres.join('; '));const [themes,setThemes]=useState(draft.themes.join('; '));
  const[duplicateId,setDuplicateId]=useState('');const[conflict,setConflict]=useState(false);
  const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [query,setQuery]=useState('');const [matches,setMatches]=useState<any[]>([]);const [searchBusy,setSearchBusy]=useState(false);const [searchError,setSearchError]=useState('');const [notice,setNotice]=useState('');
@@ -25,7 +26,7 @@ export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload
     const data=await api(`metadata?key=${encodeURIComponent(match.key||'')}&edition=${encodeURIComponent(match.editionKey||'')}`);
     const e={...newEdition(),...(data.edition||{}),isbn:data.edition?.isbn||match.isbn||'',cover:data.edition?.cover||match.cover||'',external_key:data.edition?.external_key||match.key||''};
     setDraft(d=>({...d,title:book?d.title:data.title||match.title||d.title,original_year:book?d.original_year:data.original_year||match.original_year||'',synopsis:book?d.synopsis:data.synopsis||'',cover:book?d.cover:data.cover||match.cover||'',editions:book?[...d.editions,e]:[e]}));
-    const names=data.authors?.length?data.authors:match.authors;if(names?.length&&(!book||!authors.trim()))setAuthors(names.join('; '));setMatches([]);
+    const names=data.authors?.length?data.authors:match.authors;if(names?.length&&!initialAuthor&&(!book||!authors.trim()))setAuthors(names.join('; '));setMatches([]);
     setNotice(['Сведения загружены. Проверьте их перед сохранением.',...(data.warnings||[])].join(' '));
   }catch(err){setSearchError((err as Error).message);}finally{setSearchBusy(false);}
  }
@@ -45,7 +46,7 @@ export default function BookEditor({book,onClose,onSaved,onOpenExisting,onReload
   <div className="lookup-box"><p className="eyebrow">НАЙТИ СВЕДЕНИЯ</p><div className="inline"><input aria-label="Название или ISBN" placeholder="Название, автор или ISBN" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('lookup-button')?.click();}}}/><button id="lookup-button" className="button secondary" disabled={searchBusy||query.trim().length<2} onClick={findBook}>{searchBusy?'Поиск…':'Найти'}</button></div><p className="muted small">Open Library · ISBN заполняет доступные сведения об издании. Не все русскоязычные книги есть в этом каталоге.</p>
   {matches.length>0&&<div className="search-results">{matches.map((m,i)=><button key={i} className="result" onClick={()=>selectMatch(m)} disabled={searchBusy}><Cover src={m.cover} title={m.title} small/><span><strong>{m.title}</strong><small>{m.authors?.join(', ')} {m.original_year}</small></span><span>Выбрать</span></button>)}</div>}{searchError&&<p className="error" role="alert">{searchError}</p>}{notice&&<p className="muted small" role="status">{notice}</p>}</div>
   <form onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');setDuplicateId('');setConflict(false);try{await api(book?`books/${book.id}`:'books',send(book?'PUT':'POST',{...draft,authors:split(authors),genres:split(genres),themes:split(themes),expected_updated_at:book?.updated_at}));baseline.current=snapshot;markSaved();await onSaved();onClose();}catch(err){setError((err as Error).message);setConflict((err as {status?:number;data?:{duplicate_book_id?:string}}).status===409&&!(err as {data?:{duplicate_book_id?:string}}).data?.duplicate_book_id);setDuplicateId((err as {data?:{duplicate_book_id?:string}}).data?.duplicate_book_id||'');}finally{setBusy(false);}}}>
-   <fieldset className="form-fields" disabled={busy}><div className="form-grid"><Field label="Название *"><input required value={draft.title} onChange={e=>set('title',e.target.value)}/></Field><Field label="Авторы — через точку с запятой"><input value={authors} onChange={e=>setAuthors(e.target.value)} placeholder="Автор; Соавтор"/></Field>
+   <fieldset className="form-fields" disabled={busy}><div className="form-grid"><Field label="Название *"><input required value={draft.title} onChange={e=>set('title',e.target.value)}/></Field><AuthorAutocomplete value={authors} onChange={setAuthors} authors={knownAuthors}/>
    <Field label="Год оригинальной публикации"><input value={draft.original_year} onChange={e=>set('original_year',e.target.value)}/></Field><Field label="Страна"><input value={draft.country} onChange={e=>set('country',e.target.value)}/></Field>
    <Field label="Жанры — через точку с запятой"><input value={genres} onChange={e=>setGenres(e.target.value)} list="known-genres"/></Field><Field label="Темы — через точку с запятой"><input value={themes} onChange={e=>setThemes(e.target.value)} list="known-themes"/></Field>
    <Field label="Чтение"><select value={draft.reading} onChange={e=>set('reading',e.target.value)}>{Object.entries(readingLabels).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></Field><Field label="Серия"><input value={draft.series} onChange={e=>set('series',e.target.value)}/></Field><Field label="Номер в серии"><input value={draft.series_number} onChange={e=>set('series_number',e.target.value)}/></Field>
